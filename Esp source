@@ -9,7 +9,7 @@ local PlayerGui = LocalPlayer:WaitForChild("PlayerGui")
 local Config = {
 	Enabled = true,
 	TeamCheck = false,
-	MaxDistance = math.huge, -- Studs.
+	MaxDistance = math.huge,
 	StudsToMeters = 0.28,
 	UseDisplayNames = false,
 	HealthGlowBlur = 15,
@@ -20,7 +20,11 @@ local Config = {
 
 local function loadFont()
 	if Config.FontFamily then
-		return Font.new(Config.FontFamily, Enum.FontWeight.Regular, Enum.FontStyle.Normal)
+		return Font.new(
+			Config.FontFamily,
+			Enum.FontWeight.Regular,
+			Enum.FontStyle.Normal
+		)
 	end
 
 	assert(
@@ -32,6 +36,7 @@ local function loadFont()
 
 	local fontPath = "StaticESP_SmallestPixel7.ttf"
 	local familyPath = "StaticESP_SmallestPixel7.font"
+
 	if not isfile(fontPath) then
 		local data = game:HttpGet(
 			"https://raw.githubusercontent.com/britzl/gbrausers/master/assets/font/smallest_pixel-7.ttf"
@@ -42,15 +47,21 @@ local function loadFont()
 
 	writefile(familyPath, HttpService:JSONEncode({
 		name = "Smallest Pixel-7",
-		faces = {{
-			name = "Regular",
-			weight = 400,
-			style = "normal",
-			assetId = getcustomasset(fontPath),
-		}},
+		faces = {
+			{
+				name = "Regular",
+				weight = 400,
+				style = "normal",
+				assetId = getcustomasset(fontPath),
+			},
+		},
 	}))
 
-	return Font.new(getcustomasset(familyPath), Enum.FontWeight.Regular, Enum.FontStyle.Normal)
+	return Font.new(
+		getcustomasset(familyPath),
+		Enum.FontWeight.Regular,
+		Enum.FontStyle.Normal
+	)
 end
 
 local pixelFont = loadFont()
@@ -61,6 +72,7 @@ shadowProbe:Destroy()
 
 local environment = type(getgenv) == "function" and getgenv() or _G
 local previous = environment.__G2LPlayerESP
+
 if type(previous) == "table" and previous.Kind == "G2LPlayerESP" then
 	previous:Destroy()
 end
@@ -76,6 +88,7 @@ end
 
 local white = Color3.fromRGB(255, 255, 255)
 local black = Color3.fromRGB(0, 0, 0)
+
 local healthColors = ColorSequence.new({
 	ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 4, 0)),
 	ColorSequenceKeypoint.new(1, Color3.fromRGB(26, 255, 0)),
@@ -85,12 +98,13 @@ local gui = create("ScreenGui", PlayerGui, {
 	Name = "G2L_PlayerESP",
 	ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
 	ResetOnSpawn = false,
-	IgnoreGuiInset = true, -- Matches WorldToViewportPoint coordinates.
+	IgnoreGuiInset = true,
 })
 
 local entries = {}
 local connections = {}
 local destroyed = false
+
 local controller = {
 	Kind = "G2LPlayerESP",
 	Config = Config,
@@ -101,13 +115,17 @@ function controller:Destroy()
 	if destroyed then
 		return
 	end
+
 	destroyed = true
+
 	for _, connection in ipairs(connections) do
 		connection:Disconnect()
 	end
+
 	table.clear(connections)
 	table.clear(entries)
 	gui:Destroy()
+
 	if environment.__G2LPlayerESP == self then
 		environment.__G2LPlayerESP = nil
 	end
@@ -138,12 +156,14 @@ local function label(parent, name, text, size, order)
 		TextStrokeTransparency = 1,
 		LayoutOrder = order,
 	})
+
 	create("UIStroke", textLabel, {
 		ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual,
 		Color = black,
 		Thickness = Config.TextStrokeThickness,
 		LineJoinMode = Enum.LineJoinMode.Round,
 	})
+
 	return textLabel
 end
 
@@ -162,7 +182,9 @@ local function addPlayer(player)
 		Visible = false,
 		ClipsDescendants = false,
 	})
+
 	box:SetAttribute("PlayerUserId", player.UserId)
+
 	stroke(box, 0, black)
 	stroke(box, 1, white)
 	stroke(box, 2, black)
@@ -174,15 +196,23 @@ local function addPlayer(player)
 		Position = UDim2.new(0, 0, 0, -15),
 		Size = UDim2.new(1, 0, 0, 11),
 	})
+
 	create("UIListLayout", usernameFrame, {
 		HorizontalFlex = Enum.UIFlexAlignment.Fill,
 		VerticalFlex = Enum.UIFlexAlignment.Fill,
 		SortOrder = Enum.SortOrder.LayoutOrder,
 	})
-	create("UIPadding", usernameFrame, {})
-	local username = label(usernameFrame, "Username_Label", player.Name, UDim2.fromOffset(259, 0), 0)
 
-	-- The original 4px bar, 10px to the left; grows with the box height.
+	create("UIPadding", usernameFrame, {})
+
+	local username = label(
+		usernameFrame,
+		"Username_Label",
+		player.Name,
+		UDim2.fromOffset(259, 0),
+		0
+	)
+
 	local healthTrack = create("Frame", box, {
 		Name = "HealthBar_Track",
 		BackgroundColor3 = black,
@@ -190,8 +220,9 @@ local function addPlayer(player)
 		BorderSizePixel = 0,
 		Position = UDim2.fromOffset(-10, -3),
 		Size = UDim2.new(0, 4, 1, 5),
-		ClipsDescendants = false, -- Let UIShadow extend outside the bar.
+		ClipsDescendants = false,
 	})
+
 	local healthFill = create("Frame", healthTrack, {
 		Name = "HealthBar_Frame",
 		BackgroundColor3 = white,
@@ -201,17 +232,24 @@ local function addPlayer(player)
 		Position = UDim2.fromScale(0, 1),
 		Size = UDim2.fromScale(1, 1),
 	})
+
 	stroke(healthFill, -1, black)
+
 	create("UIGradient", healthFill, {
 		Color = healthColors,
 		Rotation = -90,
 	})
+
 	local shadow = create("UIShadow", healthFill, {
 		BlurRadius = UDim.new(0, Config.HealthGlowBlur),
 		Color = white,
 		ShowBehindParent = false,
-		Spread = UDim2.fromOffset(Config.HealthGlowSpread, Config.HealthGlowSpread),
+		Spread = UDim2.fromOffset(
+			Config.HealthGlowSpread,
+			Config.HealthGlowSpread
+		),
 	})
+
 	create("UIGradient", shadow, {
 		Color = healthColors,
 		Rotation = -90,
@@ -224,20 +262,33 @@ local function addPlayer(player)
 		Position = UDim2.new(0, 0, 1, 2),
 		Size = UDim2.new(1, 0, 0, 100),
 	})
+
 	create("UIListLayout", bottom, {
 		HorizontalFlex = Enum.UIFlexAlignment.Fill,
 		Padding = UDim.new(0, -9),
 		SortOrder = Enum.SortOrder.LayoutOrder,
 	})
 
-	local weapon = label(bottom, "Weapon_Label", "", UDim2.new(1, 0, 0, 20), 1)
+	local weapon = label(
+		bottom,
+		"Weapon_Label",
+		"",
+		UDim2.new(1, 0, 0, 20),
+		1
+	)
 	weapon.Visible = false
 
 	entries[player] = {
 		Box = box,
 		Username = username,
 		Health = healthFill,
-		Distance = label(bottom, "Distance_Label", "", UDim2.new(1, 0, 0, 20), 0),
+		Distance = label(
+			bottom,
+			"Distance_Label",
+			"",
+			UDim2.new(1, 0, 0, 20),
+			0
+		),
 		Weapon = weapon,
 	}
 end
@@ -251,70 +302,131 @@ local function removePlayer(player)
 end
 
 local corners = {
-	Vector3.new(-1, -1, -1), Vector3.new(-1, -1, 1),
-	Vector3.new(-1, 1, -1), Vector3.new(-1, 1, 1),
-	Vector3.new(1, -1, -1), Vector3.new(1, -1, 1),
-	Vector3.new(1, 1, -1), Vector3.new(1, 1, 1),
+	Vector3.new(-1, -1, -1),
+	Vector3.new(-1, -1, 1),
+	Vector3.new(-1, 1, -1),
+	Vector3.new(-1, 1, 1),
+	Vector3.new(1, -1, -1),
+	Vector3.new(1, -1, 1),
+	Vector3.new(1, 1, -1),
+	Vector3.new(1, 1, 1),
 }
 
-local function bodyBounds(character, root)
-	local minimum = Vector3.new(math.huge, math.huge, math.huge)
-	local maximum = Vector3.new(-math.huge, -math.huge, -math.huge)
-	local found = false
-	for _, part in ipairs(character:GetChildren()) do
-		if part:IsA("BasePart") then
-			found = true
-			local relative = root.CFrame:ToObjectSpace(part.CFrame)
-			local half = part.Size * 0.5
-			local right, up, look = relative.RightVector, relative.UpVector, relative.LookVector
-			local extent = Vector3.new(
-				math.abs(right.X) * half.X + math.abs(up.X) * half.Y + math.abs(look.X) * half.Z,
-				math.abs(right.Y) * half.X + math.abs(up.Y) * half.Y + math.abs(look.Y) * half.Z,
-				math.abs(right.Z) * half.X + math.abs(up.Z) * half.Y + math.abs(look.Z) * half.Z
-			)
-			minimum = minimum:Min(relative.Position - extent)
-			maximum = maximum:Max(relative.Position + extent)
-		end
-	end
-	if not found then
-		return nil
-	end
-	return root.CFrame * CFrame.new((minimum + maximum) * 0.5), (maximum - minimum) * 0.5
-end
+local edges = {
+	{1, 2}, {1, 3}, {1, 5},
+	{2, 4}, {2, 6},
+	{3, 4}, {3, 7},
+	{4, 8},
+	{5, 6}, {5, 7},
+	{6, 8},
+	{7, 8},
+}
 
-local function projectBounds(camera, character, root)
-	local bounds, half = bodyBounds(character, root)
-	if not bounds then
+local function projectBounds(camera, character)
+	local viewport = camera.ViewportSize
+	if viewport.X <= 0 or viewport.Y <= 0 then
 		return nil
 	end
+
+	local nearDepth = math.max(0.001, math.abs(camera.NearPlaneZ)) + 0.001
 	local minX, minY = math.huge, math.huge
 	local maxX, maxY = -math.huge, -math.huge
-	local nearDepth = math.abs(camera.NearPlaneZ) + 0.01
-	for _, corner in ipairs(corners) do
-		local point = camera:WorldToViewportPoint(bounds:PointToWorldSpace(corner * half))
-		-- Hide boxes crossing the near plane instead of drawing enormous rectangles.
-		if point.Z <= nearDepth then
-			return nil
-		end
-		minX, minY = math.min(minX, point.X), math.min(minY, point.Y)
-		maxX, maxY = math.max(maxX, point.X), math.max(maxY, point.Y)
+
+	local worldPoints = table.create(8)
+	local depths = table.create(8)
+
+	local function include(point)
+		minX = math.min(minX, point.X)
+		minY = math.min(minY, point.Y)
+		maxX = math.max(maxX, point.X)
+		maxY = math.max(maxY, point.Y)
 	end
-	local viewport = camera.ViewportSize
-	if maxX < 0 or maxY < 0 or minX > viewport.X or minY > viewport.Y then
+
+	for _, part in ipairs(character:GetChildren()) do
+		if part:IsA("BasePart")
+			and part.Name ~= "HumanoidRootPart"
+			and part.Transparency < 1 then
+
+			local half = part.Size * 0.5
+			local partCFrame = part.CFrame
+			local frontCount = 0
+
+			-- Fit directly to each body part's projected corners.
+			for index, corner in ipairs(corners) do
+				local worldPoint = partCFrame:PointToWorldSpace(corner * half)
+				local projected = camera:WorldToViewportPoint(worldPoint)
+
+				worldPoints[index] = worldPoint
+				depths[index] = projected.Z
+
+				if projected.Z >= nearDepth then
+					frontCount += 1
+					include(projected)
+				end
+			end
+
+			-- Clip edges crossing the camera's near plane.
+			if frontCount > 0 and frontCount < 8 then
+				for _, edge in ipairs(edges) do
+					local a, b = edge[1], edge[2]
+					local depthA, depthB = depths[a], depths[b]
+
+					if (depthA >= nearDepth) ~= (depthB >= nearDepth) then
+						local alpha = (nearDepth - depthA) / (depthB - depthA)
+						local intersection = worldPoints[a]:Lerp(
+							worldPoints[b],
+							alpha
+						)
+
+						local projected = camera:WorldToViewportPoint(intersection)
+						include(projected)
+					end
+				end
+			end
+		end
+	end
+
+	if minX == math.huge
+		or maxX <= 0
+		or maxY <= 0
+		or minX >= viewport.X
+		or minY >= viewport.Y then
 		return nil
 	end
-	local x, y = math.floor(minX), math.floor(minY)
-	return UDim2.fromOffset(x, y), UDim2.fromOffset(math.max(1, math.ceil(maxX) - x), math.max(1, math.ceil(maxY) - y))
+
+	-- Round outward and constrain the rectangle to the viewport.
+	local left = math.floor(math.clamp(minX, 0, viewport.X))
+	local top = math.floor(math.clamp(minY, 0, viewport.Y))
+	local right = math.ceil(math.clamp(maxX, 0, viewport.X))
+	local bottom = math.ceil(math.clamp(maxY, 0, viewport.Y))
+
+	if right <= left or bottom <= top then
+		return nil
+	end
+
+	return UDim2.fromOffset(left, top),
+		UDim2.fromOffset(right - left, bottom - top)
 end
 
 local function updatePlayer(player, entry, camera, origin)
 	local character = player.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-	local root = humanoid and (humanoid.RootPart or character:FindFirstChild("HumanoidRootPart"))
-	local sameTeam = Config.TeamCheck and not LocalPlayer.Neutral and not player.Neutral
-		and LocalPlayer.Team ~= nil and player.Team == LocalPlayer.Team
-	if not character or not character:IsDescendantOf(Workspace) or not humanoid
-		or not root or humanoid.Health <= 0 or sameTeam then
+	local root = humanoid
+		and (humanoid.RootPart or character:FindFirstChild("HumanoidRootPart"))
+
+	local sameTeam = Config.TeamCheck
+		and not LocalPlayer.Neutral
+		and not player.Neutral
+		and LocalPlayer.Team ~= nil
+		and player.Team == LocalPlayer.Team
+
+	if not character
+		or not character:IsDescendantOf(Workspace)
+		or not humanoid
+		or not root
+		or humanoid.Health <= 0
+		or sameTeam then
+
 		entry.Box.Visible = false
 		return
 	end
@@ -324,7 +436,8 @@ local function updatePlayer(player, entry, camera, origin)
 		entry.Box.Visible = false
 		return
 	end
-	local position, size = projectBounds(camera, character, root)
+
+	local position, size = projectBounds(camera, character)
 	if not position then
 		entry.Box.Visible = false
 		return
@@ -333,10 +446,21 @@ local function updatePlayer(player, entry, camera, origin)
 	entry.Box.Position = position
 	entry.Box.Size = size
 	entry.Box.Visible = true
-	entry.Username.Text = Config.UseDisplayNames and player.DisplayName or player.Name
-	local health = humanoid.MaxHealth > 0 and math.clamp(humanoid.Health / humanoid.MaxHealth, 0, 1) or 0
+
+	entry.Username.Text = Config.UseDisplayNames
+		and player.DisplayName
+		or player.Name
+
+	local health = humanoid.MaxHealth > 0
+		and math.clamp(humanoid.Health / humanoid.MaxHealth, 0, 1)
+		or 0
+
 	entry.Health.Size = UDim2.fromScale(1, health)
-	entry.Distance.Text = string.format("%dm", math.floor(distance * Config.StudsToMeters + 0.5))
+	entry.Distance.Text = string.format(
+		"%dm",
+		math.floor(distance * Config.StudsToMeters + 0.5)
+	)
+
 	local tool = character:FindFirstChildOfClass("Tool")
 	entry.Weapon.Visible = tool ~= nil
 	entry.Weapon.Text = tool and tool.Name or ""
@@ -345,33 +469,49 @@ end
 table.insert(connections, gui.Destroying:Connect(function()
 	controller:Destroy()
 end))
+
 table.insert(connections, Players.PlayerAdded:Connect(addPlayer))
 table.insert(connections, Players.PlayerRemoving:Connect(removePlayer))
+
 for _, player in ipairs(Players:GetPlayers()) do
 	addPlayer(player)
 end
 
 local renderName = "G2LPlayerESP_" .. HttpService:GenerateGUID(false)
-RunService:BindToRenderStep(renderName, Enum.RenderPriority.Camera.Value + 1, function()
-	local camera = Workspace.CurrentCamera
-	if destroyed then
-		return
-	end
-	if not Config.Enabled or not camera then
-		for _, entry in pairs(entries) do
-			entry.Box.Visible = false
+
+RunService:BindToRenderStep(
+	renderName,
+	Enum.RenderPriority.Camera.Value + 1,
+	function()
+		if destroyed then
+			return
 		end
-		return
+
+		local camera = Workspace.CurrentCamera
+
+		if not Config.Enabled or not camera then
+			for _, entry in pairs(entries) do
+				entry.Box.Visible = false
+			end
+			return
+		end
+
+		local localCharacter = LocalPlayer.Character
+		local localRoot = localCharacter
+			and localCharacter:FindFirstChild("HumanoidRootPart")
+
+		local origin = localRoot
+			and localRoot.Position
+			or camera.CFrame.Position
+
+		for player, entry in pairs(entries) do
+			updatePlayer(player, entry, camera, origin)
+		end
 	end
-	local localCharacter = LocalPlayer.Character
-	local localRoot = localCharacter and localCharacter:FindFirstChild("HumanoidRootPart")
-	local origin = localRoot and localRoot.Position or camera.CFrame.Position
-	for player, entry in pairs(entries) do
-		updatePlayer(player, entry, camera, origin)
-	end
-end)
+)
 
 local destroy = controller.Destroy
+
 function controller:Destroy()
 	if not destroyed then
 		RunService:UnbindFromRenderStep(renderName)
